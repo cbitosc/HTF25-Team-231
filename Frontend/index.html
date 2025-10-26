@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CityEcho – Voice of the City</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">CityEcho</div>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#report">Report</a>
+      <a href="#impact">Impact Score</a>
+      <a href="#map">Map</a>
+    </nav>
+  </header>
+
+  <section id="home" class="hero fade-in">
+    <div class="overlay"></div>
+    <div class="hero-content slide-up">
+      <h1>Echo the Change. Shape the City.</h1>
+      <p>CityEcho lets every citizen report, track, and impact their community — while earning rewards that matter.</p>
+      <a href="#report" class="btn glow">Start Reporting</a>
+    </div>
+  </section>
+
+  <section id="report" class="report fade-in">
+    <h2> Report an Issue</h2>
+    <form id="reportForm" class="report-form slide-up">
+      <label>Issue Title</label>
+      <input id="title" type="text" placeholder="e.g., Streetlight not working" required>
+
+      <label>Description</label>
+      <textarea id="description" placeholder="Describe the issue..." required></textarea>
+
+      <label>Location</label>
+      <input id="location" type="text" placeholder="Enter location or use GPS">
+
+      <div class="row">
+        <button type="button" id="voiceBtn" class="btn secondary">🎤 Speak</button>
+        <button type="submit" class="btn">Submit</button>
+      </div>
+    </form>
+    <p id="status" class="status"></p>
+  </section>
+
+  <section id="impact" class="impact fade-in">
+    <h2>Impact Score</h2>
+    <div class="impact-grid">
+      <div class="card floating">
+        <h3>Your EchoPoints</h3>
+        <p class="score">430</p>
+        <p>Keep reporting and climb the leaderboard!</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="map" class="fade-in">
+    <h2>Live Map</h2>
+    <div id="mapBox" class="map-box"></div>
+  </section>
+
+  <footer>© 2025 CityEcho | Hacktober Fest </footer>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // 🎤 Voice Recognition
+    const voiceBtn = document.getElementById('voiceBtn');
+    const descriptionInput = document.getElementById('description');
+    voiceBtn.addEventListener('click', () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Voice recognition not supported in this browser.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      recognition.start();
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        descriptionInput.value += ' ' + text;
+      };
+    });
+
+    // 📨 Report Form Submit
+    const form = document.getElementById('reportForm');
+    const status = document.getElementById('status');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = 'Submitting...';
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+      const location = document.getElementById('location').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, description, location })
+        });
+        const json = await res.json();
+        if (res.ok) {
+          status.textContent = '✅ Report submitted successfully!';
+          form.reset();
+        } else {
+          status.textContent = '❌ Error: ' + (json.message || res.statusText);
+        }
+      } catch (err) {
+        status.textContent = '❌ Backend not reachable.';
+      }
+    });
+
+    // 🌍 Live Leaflet Map
+    const map = L.map('mapBox').setView([17.3850, 78.4867], 12); // Hyderabad
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    const marker = L.marker([17.3850, 78.4867]).addTo(map)
+      .bindPopup("🌆 Welcome to CityEcho!<br>Reports will appear here soon.")
+      .openPopup();
+  </script>
+</body>
+</html>
